@@ -1,7 +1,11 @@
 import type { ReadyState } from "./sandbox";
+import { FOOTER_TEXT } from "./version";
 
 /** Hermes's dark background, so the screens on the way in match it, whatever the device's setting. */
 const BG = "#0d1015";
+
+/** The version, at the foot of every screen Agent Flare serves itself. */
+const FOOTER = `<footer style="position:fixed;bottom:12px;left:0;right:0;text-align:center;font-size:.75rem;color:var(--muted)">${FOOTER_TEXT}</footer>`;
 
 export function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -42,7 +46,7 @@ ${failed
   }
   setTimeout(poll, 1500);
 </script>`}
-</main></body></html>`;
+</main>${FOOTER}</body></html>`;
 }
 
 /** Every container allowed is in use. */
@@ -59,7 +63,7 @@ export function capacityPage(): string {
   a { display: inline-block; padding: .6rem 1.2rem; border-radius: 6px; background: var(--accent); color: #111; text-decoration: none; }
 </style></head>
 <body><main><h1>At capacity</h1><p>Every agent allowed is awake right now. Your work is saved. Try again in a little while.</p>
-<a href="/">Try again</a></main></body></html>`;
+<a href="/">Try again</a></main>${FOOTER}</body></html>`;
 }
 
 /** After a planned stop. Waking takes a tap, because an open tab must not be able to start the container. */
@@ -76,5 +80,5 @@ export function parkedPage(): string {
   button { font: inherit; padding: .6rem 1.2rem; min-height: 44px; border: 0; border-radius: 6px; background: var(--accent); color: #111; }
 </style></head>
 <body><main><h1>Your agent is asleep</h1><p>Your work was saved.</p>
-<form method="post" action="/__af/wake"><button>Wake it up</button></form></main></body></html>`;
+<form method="post" action="/__af/wake"><button>Wake it up</button></form></main>${FOOTER}</body></html>`;
 }

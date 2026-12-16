@@ -533,7 +533,7 @@ def _browser_cwd(configured) -> tuple:
     if cwd.startswith("~"):
         return cwd, None
     try:
-        from tools.terminal_tool_config import _is_unusable_container_cwd
+        from terminal_backends.config import _is_unusable_container_cwd
         beside_hermes = _is_unusable_container_cwd(cwd)
     except Exception:
         beside_hermes = not cwd.startswith("/") or os.path.isdir(cwd)
@@ -671,7 +671,7 @@ _GIT_ENV = re.compile(
     r"|(AUTHOR|COMMITTER)_(NAME|EMAIL|DATE))|GCM_INTERACTIVE|PAGER|GH_PROMPT_DISABLED)$")
 # The git commands whose output is a list of folders.
 _GIT_PATH_FLAGS = frozenset({"--show-toplevel", "--git-common-dir", "--absolute-git-dir", "--git-dir"})
-_WEB_GIT_NAMES = ("_run", "noninteractive_repo_git_env", "_is_dir", "_unique_dir", "_all_add_diff")
+_WEB_GIT_NAMES = ("_run", "workspace_git", "_is_dir", "_unique_dir", "_all_add_diff", "_check_disk_space")
 _PROBE_MISS_TTL = 300.0
 _PROBE_LOCK = threading.Lock()
 _PROBE_MISSES: dict = {}
@@ -719,7 +719,7 @@ def _install_git() -> None:
     wrapped; every one is checked to be there first, and the image's tests fail when one moves."""
     import subprocess
     from hermes_cli import web_git
-    from hermes_cli._subprocess_compat import noninteractive_git_env
+    from hermes_cli._subprocess_compat import WorkspaceGit, noninteractive_git_env
     from tui_gateway import git_probe
 
     if getattr(web_git._run, "_cloudflare_sandbox", False):
@@ -761,13 +761,19 @@ def _install_git() -> None:
         return subprocess.CompletedProcess(
             argv, code, _git_shown(argv, output, host_root) if shown_as_host else output, result.get("stderr") or "")
 
-    def repo_env(cwd, base=None):
+    def workspace_git(cwd, base=None, **options):
         # Hermes empties a repository's own filter commands before a read, by asking git beside itself
         # which ones it names. Here the repository is in the sandbox, where any command of the agent's
-        # already runs; beside Hermes there is no repository to ask.
+        # already runs; beside Hermes there is no repository to ask. The git named is the sandbox's own,
+        # not the path of the one beside Hermes.
         if _git_sandbox() is None:
-            return original["noninteractive_repo_git_env"](cwd, base)
-        return noninteractive_git_env(base)
+            return original["workspace_git"](cwd, base, **options)
+        return WorkspaceGit("git", noninteractive_git_env(base))
+
+    def check_disk_space(root, options, ref):
+        # Hermes refuses a worktree when its own disk is low; this one is written to the sandbox's disk.
+        if _git_sandbox() is None:
+            original["_check_disk_space"](root, options, ref)
 
     def is_dir(cwd):
         sandbox = _git_sandbox()
@@ -828,10 +834,11 @@ def _install_git() -> None:
 
     run._cloudflare_sandbox = True
     web_git._run = run
-    web_git.noninteractive_repo_git_env = repo_env
+    web_git.workspace_git = workspace_git
     web_git._is_dir = is_dir
     web_git._unique_dir = unique_dir
     web_git._all_add_diff = all_add_diff
+    web_git._check_disk_space = check_disk_space
     git_probe.run_git = probe
 
 

@@ -22,6 +22,7 @@ import { escapeHtml as e } from "./pages";
 import { backupKey, getIndex, type BackupEntry } from "./persistence";
 import { awakeCount, loadSettings, saveSettings } from "./settings";
 import { parseLeaseHours } from "./lease";
+import { FOOTER_TEXT } from "./version";
 import { TIER_MARKS, validateProviders, type GatewayProviderEntry, type ModelTier, type ModelTiers } from "./providers";
 import type { AgentSandbox } from "./sandbox";
 import { checkConfigText, loadBaseConfig, loadRoleConfig, loadUserConfig, saveBaseConfig, saveRoleConfig } from "./userconfig";
@@ -113,7 +114,7 @@ export function page(title: string, body: string, status = 200): Response {
   @media (pointer:coarse), (max-width:40rem) { input,select,button,nav a { min-height:44px; } }
 </style></head><body>
 <nav><a href="/__af/admin">Users</a><a href="/__af/admin/roles">Roles</a><a href="/__af/admin/audit">Audit</a>${themeForm(context.name, context.path)}</nav>
-<h1>${e(title)}</h1>${body}</body></html>`, {
+<h1>${e(title)}</h1>${body}<footer class="muted" style="margin-top:2.5rem;font-size:.8rem">${FOOTER_TEXT}</footer></body></html>`, {
     status,
     headers: {
       "content-type": "text/html; charset=utf-8",

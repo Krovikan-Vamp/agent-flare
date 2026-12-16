@@ -294,6 +294,17 @@ class Apply(Base):
         self.assertEqual(config["model"], "chosen")
         self.assertEqual(dict(config["webapp"]), {"port": 9120, "extra": "keep", "enabled": True})
 
+    def test_unwanted_default_plugins_are_recorded_once_and_mobile_is_left_to_install(self):
+        self.bundle(config_yaml="_default_plugins_installed: [hermes-mobile-app-connector, google]\n")
+        self.assertEqual(list(self.config()["_default_plugins_installed"]),
+                         ["hermes-mobile-app-connector", "google", "qqbot", "weixin"])
+        self.bundle()
+        self.assertEqual(len(self.config()["_default_plugins_installed"]), 4)
+
+    def test_a_new_home_skips_the_unwanted_default_plugins(self):
+        self.bundle()
+        self.assertEqual(list(self.config()["_default_plugins_installed"]), ["google", "qqbot", "weixin"])
+
     # Hermes reads config.yaml with ruamel's strict safe parser (hermes_yaml), not the round-trip one.
     def strict_load(self):
         from ruamel.yaml import YAML
@@ -460,7 +471,7 @@ class Apply(Base):
 
     def test_a_restored_layout_survives_a_boot_unchanged(self):
         doc = ("custom_providers:\n  - name: gw\n    base_url: https://example.com/v1\n    models:\n      m1:\n        context_length: 64000\n"
-               "dashboard:\n  trusted_proxies:\n    - 127.0.0.1\n")
+               "dashboard:\n  trusted_proxies:\n    - 127.0.0.1\n_default_plugins_installed:\n  - google\n  - qqbot\n  - weixin\n")
         (self.home / "config.yaml").write_text(doc)
         (self.home / ".agent-flare-template.json").write_text("{}")
         self.bundle(config_yaml=doc, config_platform={"dashboard": {"trusted_proxies": ["127.0.0.1"]}})

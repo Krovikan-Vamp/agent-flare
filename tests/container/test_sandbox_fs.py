@@ -15,6 +15,7 @@ import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from unittest import mock
 
 PLUGIN = os.environ.get(
     "AF_SANDBOX_PLUGIN", "/opt/hermes-install/hermes-agent/plugins/cloudflare_sandbox/__init__.py")
@@ -212,6 +213,12 @@ class SandboxFs(unittest.TestCase):
         web_git.worktree_remove(repo, again["path"], False)
         self.assertFalse((self.work / "app" / ".worktrees" / "feat-2").exists())
 
+    def test_a_full_disk_beside_hermes_does_not_refuse_a_sandbox_worktree(self):
+        from hermes_cli import web_git, worktree_space
+        repo = self._repo("roomy")
+        with mock.patch.object(worktree_space, "_free_bytes", return_value=1):
+            self.assertEqual(web_git.worktree_add(repo, {"name": "fits"})["path"], repo + "/.worktrees/fits")
+
     def test_git_answers_in_the_name_it_was_asked_in(self):
         from hermes_cli import web_git
         repo = self._repo("named")
@@ -257,7 +264,7 @@ class SandboxFs(unittest.TestCase):
             os.environ["TERMINAL_CWD"] = asked
             self.assertEqual(self.provider.default_cwd, starts, asked)
         # What Hermes' file tools and a moved session read off the environment.
-        from tools.terminal_tool_config import translate_mounted_host_path
+        from terminal_backends.config import translate_mounted_host_path
         env = self.plugin.CloudflareSandboxEnvironment(cwd=str(self.work), timeout=30, sync_files=False)
         self.assertEqual(translate_mounted_host_path(HOST_WORKSPACE + "/app/a.txt", env.host_cwd, env.host_cwd_mount),
                          str(self.work / "app" / "a.txt"))

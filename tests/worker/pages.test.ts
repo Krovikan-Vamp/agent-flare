@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { version } from "../../package.json";
+import { page } from "../../src/admin";
 import { capacityPage, parkedPage, startingPage } from "../../src/pages";
 
 const pages = {
@@ -18,4 +20,7 @@ describe("waiting screens", () => {
     });
   }
   it("still escapes an error", () => expect(pages.failed).not.toContain("<boom>"));
+  it("shows the version on every screen", async () => {
+    for (const html of [...Object.values(pages), await page("Users", "").text()]) expect(html).toContain(`Agent Flare \u00b7 v${version}</footer>`);
+  });
 });

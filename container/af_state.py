@@ -45,7 +45,9 @@ EXCLUDED_TOP_LEVEL = {
 }
 EXCLUDED_TOP_LEVEL_FILES = ("*.lock", ".startup-status", "gateway_state.json", "gateway.pid", "gateway.sock",
                             # The models.dev catalogue and its etag: megabytes per profile, refetched on start.
-                            "models_dev_cache.*")
+                            "models_dev_cache.*",
+                            # 16 MB Hermes holds so it can still write on a full disk; it makes it again on start.
+                            ".disk_reserve")
 # Never meaningful, anywhere.
 EXCLUDED_DIRS = {"__pycache__", "node_modules"}
 EXCLUDED_FILES = ("*.db-wal", "*.db-shm", "*.db-journal", "*.pid", "*.sock", "*.pyc")
@@ -358,6 +360,20 @@ def _dev_sandbox(config: dict, bound: bool) -> None:
         del terminal["backend"]
 
 
+# Plugins Hermes installs by itself into every new home that this deployment leaves out. Hermes installs each
+# default once and records it in this config key, so a name already recorded is never fetched. A user can still
+# install one by hand, and Hermes' other on-demand installs are untouched.
+DEFAULT_PLUGINS_KEY = "_default_plugins_installed"
+SKIPPED_DEFAULT_PLUGINS = ("google", "qqbot", "weixin")
+
+
+def _skip_default_plugins(config: dict) -> None:
+    recorded = config.get(DEFAULT_PLUGINS_KEY)
+    if not isinstance(recorded, list):
+        recorded = config[DEFAULT_PLUGINS_KEY] = []
+    recorded.extend(name for name in SKIPPED_DEFAULT_PLUGINS if name not in recorded)
+
+
 def _profiles_dev_sandbox(home: Path, bound: bool, yaml) -> list[str]:
     """Each Hermes profile has its own config.yaml, and its terminal follows that file, not the account's.
     The same dev-sandbox rule is applied to each. A profile's file is otherwise the user's: it's written
@@ -541,6 +557,7 @@ def apply(home: Path, bundle_path: Path) -> dict:
     # Platform keys win every boot, so a document can't move the port or the public URL.
     _deep_merge(config, bundle.get("config_platform") or {})
     _dev_sandbox(config, bool(bundle.get("dev_sandbox")))
+    _skip_default_plugins(config)
 
     env_path = home / ".env"
     lines = env_path.read_text(encoding="utf-8").splitlines() if env_path.exists() else []

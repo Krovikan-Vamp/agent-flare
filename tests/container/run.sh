@@ -142,10 +142,11 @@ c.execute('CREATE TABLE IF NOT EXISTS af_roundtrip (v TEXT)')
 c.execute(\"INSERT INTO af_roundtrip VALUES ('survived')\")
 c.commit()
 P"
-dx "echo SECRET_KEY=hunter2 >> $HOME_DIR/.env"
+dx "echo SECRET_KEY=af-canary-7c1e9d42 >> $HOME_DIR/.env"
 dx "$PY /usr/local/lib/af_state.py stage $HOME_DIR /home/.agent-flare-stage" | cut -c1-400
-dx "! grep -rl hunter2 /home/.agent-flare-stage" && ok "secrets absent from the staged tree" || die "secret leaked into stage"
+dx "! grep -rl af-canary-7c1e9d42 /home/.agent-flare-stage" && ok "secrets absent from the staged tree" || die "secret leaked into stage"
 dx "! test -e /home/.agent-flare-stage/webapp" && ok "webapp credential absent from the staged tree" || die "webapp dir staged"
+dx "! test -e /home/.agent-flare-stage/.disk_reserve" && ok "Hermes' disk reserve absent from the staged tree" || die "disk reserve staged"
 dx "mksquashfs /home/.agent-flare-stage /tmp/s.sqsh -noappend -no-progress >/dev/null && ls -la /tmp/s.sqsh" | cut -c1-100
 dx "rm -rf /tmp/restored && unsquashfs -f -q -d /tmp/restored /tmp/s.sqsh >/dev/null"
 dx "$PY /usr/local/lib/af_state.py verify /tmp/restored" && ok "restored tree verifies" || die "restored tree failed verify"
